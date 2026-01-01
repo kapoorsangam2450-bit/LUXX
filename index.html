@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxFabric | Heritage Textiles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #b89241; --deep-red: #4a0404; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fdfaf5; }
+        h1, h2, .serif { font-family: 'Cinzel', serif; }
+        
+        /* Hero background using your uploaded image style */
+        .hero-bg { 
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://i.imgur.com/your-uploaded-image.jpg'); /* Replace with your image link */
+            background-size: cover; background-position: center;
+        }
+        .cart-sidebar { transition: transform 0.4s ease; transform: translateX(100%); }
+        .cart-open { transform: translateX(0); }
+        .product-card:hover .quick-view { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-[60] px-8 py-4 flex justify-between items-center">
+        <h1 class="text-2xl font-bold tracking-widest text-[#4a0404]">LUXFABRIC</h1>
+        
+        <div class="flex items-center gap-6">
+            <button onclick="toggleWishlist()" class="relative text-stone-600">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+                <span id="wish-count" class="absolute -top-2 -right-2 bg-[#b89241] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button onclick="toggleCart(true)" class="relative text-stone-600">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+                <span id="cart-count" class="absolute -top-2 -right-2 bg-black text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="bg-[#4a0404] text-white py-4 overflow-x-auto shadow-xl">
+        <div class="max-w-7xl mx-auto flex justify-center items-center gap-12 whitespace-nowrap px-6">
+            <button onclick="filterItems('All')" class="text-xs uppercase tracking-[0.3em] hover:text-[#b89241] font-bold">The Boutique</button>
+            <div class="h-4 w-[1px] bg-stone-600"></div>
+            <button onclick="filterItems('Professional')" class="text-xs uppercase tracking-[0.3em] hover:text-[#b89241] font-bold">Professional Wear</button>
+            <div class="h-4 w-[1px] bg-stone-600"></div>
+            <button onclick="filterItems('Party')" class="text-xs uppercase tracking-[0.3em] hover:text-[#b89241] font-bold">Casual & Party Wear</button>
+        </div>
+    </div>
+
+    <main class="max-w-[1440px] mx-auto p-10">
+        <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10"></div>
+    </main>
+
+    <div id="cartPanel" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="toggleCart(false)"></div>
+        <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl p-8 flex flex-col">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="serif text-2xl">Your Bag</h2>
+                <button onclick="toggleCart(false)">✕</button>
+            </div>
+            <div id="cartItems" class="flex-1 overflow-y-auto space-y-6">
+                </div>
+            <div class="border-t pt-6 mt-6">
+                <div class="flex justify-between text-xl serif mb-6">
+                    <span>Total:</span>
+                    <span id="cartTotal">₹0</span>
+                </div>
+                <button onclick="checkout()" class="w-full bg-[#4a0404] text-white py-4 rounded-lg font-bold hover:bg-black transition-all uppercase tracking-widest text-sm">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="productModal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-black/80">
+        <div class="bg-white max-w-6xl w-full max-h-[90vh] overflow-y-auto rounded-xl flex flex-col md:flex-row relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-10 bg-white/80 p-2 rounded-full">✕</button>
+            
+            <div class="md:w-1/2 bg-stone-100 flex gap-1 p-2">
+                <div id="modalGallery" class="flex flex-col gap-2 w-20"></div>
+                <img id="modalMainImg" src="" class="flex-1 object-cover h-[500px] md:h-auto">
+            </div>
+
+            <div class="md:w-1/2 p-10 flex flex-col">
+                <span id="modalCat" class="text-[10px] font-bold text-[#b89241] uppercase tracking-[0.2em] mb-2"></span>
+                <h2 id="modalName" class="serif text-4xl mb-4"></h2>
+                <p id="modalPrice" class="text-2xl font-light mb-6 text-stone-600"></p>
+                
+                <div class="space-y-6 text-sm text-gray-600">
+                    <p id="modalDesc">Hand-loomed heritage fabric with intricate zari detailing.</p>
+                    <div class="grid grid-cols-2 gap-4 border-y py-4">
+                        <div><strong>Available Colors:</strong> <br> Crimson, Gold, Emerald</div>
+                        <div><strong>Sizes:</strong> <br> Free Size / Adjustable</div>
+                    </div>
+                    <div class="bg-stone-50 p-4 border-l-4 border-[#b89241]">
+                        <strong>Offers:</strong> Use code LUX10 for 10% off. Free shipping on orders above ₹10,000.
+                    </div>
+                </div>
+
+                <div class="mt-auto pt-10 flex gap-4">
+                    <button id="modalBuyBtn" class="flex-1 bg-black text-white py-4 font-bold rounded">ONLINE PAYMENT</button>
+                    <button onclick="codOrder()" class="flex-1 border-2 border-black py-4 font-bold rounded">CASH ON DELIVERY</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Regal Banarasi Silk", price: 55000, cat: "Party", images: ["https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800", "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=400"] },
+            { id: 2, name: "Heritage Woolen Suit", price: 38000, cat: "Professional", images: ["https://images.unsplash.com/photo-1594932224828-b4b059b6f6f9?w=800", "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400"] },
+            { id: 3, name: "Gold Dust Saree", price: 72000, cat: "Party", images: ["https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800"] },
+            { id: 4, name: "The Executive Blazer", price: 18000, cat: "Professional", images: ["https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800"] }
+        ];
+
+        let cart = [];
+        let wishlist = [];
+
+        function filterItems(category) {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            const filtered = category === 'All' ? products : products.filter(p => p.cat === category);
+
+            filtered.forEach(p => {
+                grid.innerHTML += `
+                    <div class="bg-white product-card relative group shadow-sm hover:shadow-xl transition-all duration-500">
+                        <div class="aspect-[3/4] overflow-hidden relative" onclick="openModal(${p.id})">
+                            <img src="${p.images[0]}" class="w-full h-full object-cover group-hover:scale-110 transition duration-1000">
+                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        </div>
+                        <div class="p-6 text-center">
+                            <h3 class="serif text-lg mb-2">${p.name}</h3>
+                            <p class="text-[#b89241] font-bold">₹${p.price.toLocaleString()}</p>
+                            <div class="mt-4 flex gap-2 justify-center">
+                                <button onclick="addToCart(${p.id})" class="bg-black text-white text-[10px] px-4 py-2 uppercase font-bold tracking-widest hover:bg-[#4a0404]">Add to Bag</button>
+                                <button onclick="toggleWish(${p.id})" class="border border-stone-200 px-3 py-2 hover:bg-stone-50">♥</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(id) {
+            const p = products.find(prod => prod.id === id);
+            cart.push(p);
+            updateCartUI();
+            toggleCart(true);
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').innerText = cart.length;
+            const container = document.getElementById('cartItems');
+            container.innerHTML = '';
+            let total = 0;
+            cart.forEach((item, index) => {
+                total += item.price;
+                container.innerHTML += `
+                    <div class="flex gap-4 border-b pb-4 items-center">
+                        <img src="${item.images[0]}" class="w-20 h-24 object-cover rounded">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-sm">${item.name}</h4>
+                            <p class="text-stone-400">₹${item.price.toLocaleString()}</p>
+                        </div>
+                        <button onclick="removeFromCart(${index})" class="text-red-800 text-xs">Remove</button>
+                    </div>
+                `;
+            });
+            document.getElementById('cartTotal').innerText = '₹' + total.toLocaleString();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function toggleCart(show) {
+            const panel = document.getElementById('cartPanel');
+            panel.classList.toggle('hidden', !show);
+            setTimeout(() => {
+                panel.querySelector('.absolute.right-0').classList.toggle('cart-open', show);
+            }, 10);
+        }
+
+        function openModal(id) {
+            const p = products.find(prod => prod.id === id);
+            document.getElementById('modalMainImg').src = p.images[0];
+            document.getElementById('modalName').innerText = p.name;
+            document.getElementById('modalCat').innerText = p.cat;
+            document.getElementById('modalPrice').innerText = '₹' + p.price.toLocaleString();
+            
+            const gallery = document.getElementById('modalGallery');
+            gallery.innerHTML = '';
+            p.images.forEach(img => {
+                gallery.innerHTML += `<img src="${img}" class="w-full h-20 object-cover cursor-pointer hover:border-2 border-[#b89241]" onclick="document.getElementById('modalMainImg').src='${img}'">`;
+            });
+
+            document.getElementById('modalBuyBtn').onclick = () => checkout(p.price);
+            document.getElementById('productModal').classList.remove('hidden');
+            document.getElementById('productModal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('productModal').classList.add('hidden');
+        }
+
+        function codOrder() {
+            alert("Order Placed Successfully via Cash on Delivery!");
+            closeModal();
+        }
+
+        function checkout(amt) {
+            const total = amt || cart.reduce((acc, curr) => acc + curr.price, 0);
+            if(total === 0) return alert("Your bag is empty");
+            
+            var options = {
+                "key": "rzp_test_YOUR_KEY",
+                "amount": total * 100,
+                "currency": "INR",
+                "name": "LuxFabric Heritage",
+                "handler": function (res){ alert("Payment Successful!"); },
+                "theme": { "color": "#4a0404" }
+            };
+            new Razorpay(options).open();
+        }
+
+        filterItems('All');
+    </script>
+</body>
+</html>
